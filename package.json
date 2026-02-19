@@ -1,0 +1,15 @@
+{
+  "name": "volcengine-video-generator",
+  "version": "1.0.0",
+  "description": "火山引擎即梦AI视频生成Web服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@volcengine/openapi": "^1.0.0",
+    "axios": "^1.6.0",
+    "dotenv": "^17.3.1",
+    "express": "^4.18.0"
+  }
+}

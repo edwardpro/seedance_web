@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>查询任务状态 - 火山引擎即梦AI视频生成</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .nav {
+            background: #f8f9fa;
+            padding: 15px 30px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .nav a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            margin-right: 20px;
+        }
+
+        .nav a:hover {
+            text-decoration: underline;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #777;
+            margin-top: 5px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .status.pending {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.processing {
+            background: #cfe2ff;
+            color: #084298;
+            border: 1px solid #b6d4fe;
+        }
+
+        .status.success {
+            background: #d1e7dd;
+            color: #0f5132;
+            border: 1px solid #badbcc;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #842029;
+            border: 1px solid #f5c2c7;
+        }
+
+        .task-info {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .task-info p {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .task-info strong {
+            color: #333;
+        }
+
+        .video-container {
+            margin-top: 20px;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .api-response {
+            margin-top: 15px;
+            background: #1e1e1e;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .api-response-header {
+            background: #333;
+            color: #fff;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .api-response-header .timestamp {
+            color: #aaa;
+            font-weight: normal;
+        }
+
+        .api-response-body {
+            padding: 12px;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .api-response-body .key {
+            color: #9cdcfe;
+        }
+
+        .api-response-body .string {
+            color: #ce9178;
+        }
+
+        .api-response-body .number {
+            color: #b5cea8;
+        }
+
+        .api-response-body .boolean {
+            color: #569cd6;
+        }
+
+        .api-response-body .null {
+            color: #569cd6;
+        }
+
+        .api-logs {
+            margin-top: 20px;
+        }
+
+        .api-logs-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .actions button {
+            flex: 1;
+            padding: 10px;
+            font-size: 14px;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>查询任务状态</h1>
+            <p>输入任务ID查询视频生成进度</p>
+        </div>
+
+        <div class="nav">
+            <a href="index.html">← 返回视频生成</a>
+        </div>
+
+        <div class="content">
+            <form id="queryForm">
+                <div class="form-group">
+                    <label>任务ID (Task ID)</label>
+                    <input 
+                        type="text" 
+                        id="taskId" 
+                        name="taskId" 
+                        required
+                        placeholder="请输入任务ID，例如：task-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    >
+                    <div class="hint">输入之前提交任务时返回的任务ID</div>
+                </div>
+
+                <button type="submit" id="queryBtn">
+                    查询任务状态
+                </button>
+            </form>
+
+            <div id="resultSection" class="result-section">
+                <div class="result-title">查询结果</div>
+                <div id="statusContainer"></div>
+                <div id="taskInfoContainer"></div>
+                <div id="videoContainer" class="video-container"></div>
+                
+                <div class="actions">
+                    <button type="button" class="btn-secondary" id="refreshBtn" disabled>
+                        <span class="loading" style="display: none;"></span>刷新状态
+                    </button>
+                    <button type="button" class="btn-secondary" id="autoRefreshBtn" disabled>
+                        自动刷新 (30s)
+                    </button>
+                </div>
+
+                <div id="apiLogsContainer" class="api-logs">
+                    <div class="api-logs-title">API调用日志</div>
+                    <div id="apiLogsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('queryForm');
+        const queryBtn = document.getElementById('queryBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const autoRefreshBtn = document.getElementById('autoRefreshBtn');
+        const resultSection = document.getElementById('resultSection');
+        const statusContainer = document.getElementById('statusContainer');
+        const taskInfoContainer = document.getElementById('taskInfoContainer');
+        const videoContainer = document.getElementById('videoContainer');
+        const apiLogsList = document.getElementById('apiLogsList');
+
+        let currentTaskId = null;
+        let autoRefreshInterval = null;
+        let queryCount = 0;
+
+        // 格式化JSON并添加语法高亮
+        function formatJSON(obj) {
+            const json = JSON.stringify(obj, null, 2);
+            return json.replace(/"(.*?)":/g, '<span class="key">"$1"</span>:')
+                      .replace(/: "(.*?)"/g, ': <span class="string">"$1"</span>')
+                      .replace(/: (\d+)/g, ': <span class="number">$1</span>')
+                      .replace(/: (true|false)/g, ': <span class="boolean">$1</span>')
+                      .replace(/: null/g, ': <span class="null">null</span>');
+        }
+
+        // 添加API调用日志
+        function addApiLog(title, data, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('zh-CN');
+            const logDiv = document.createElement('div');
+            logDiv.className = 'api-response';
+            logDiv.innerHTML = `
+                <div class="api-response-header">
+                    <span>${title}</span>
+                    <span class="timestamp">${timestamp}</span>
+                </div>
+                <pre class="api-response-body">${formatJSON(data)}</pre>
+            `;
+            apiLogsList.insertBefore(logDiv, apiLogsList.firstChild);
+        }
+
+        // 查询任务状态
+        async function queryTask(taskId, isAuto = false) {
+            queryCount++;
+            
+            if (!isAuto) {
+                queryBtn.disabled = true;
+                queryBtn.innerHTML = '<span class="loading"></span>查询中...';
+            }
+
+            try {
+                const response = await fetch(`/api/query/${taskId}`);
+                const result = await response.json();
+
+                // 记录查询响应结果
+                addApiLog(`查询任务状态 #${queryCount}${isAuto ? ' (自动)' : ''}`, result);
+
+                if (result.success) {
+                    const status = result.data.status;
+                    const rawData = result.data.raw_data || {};
+                    
+                    // 显示状态
+                    if (status === 'done') {
+                        statusContainer.innerHTML = '<div class="status success">✅ 任务已完成</div>';
+                    } else if (status === 'failed') {
+                        statusContainer.innerHTML = '<div class="status error">❌ 任务失败</div>';
+                    } else if (status === 'processing') {
+                        statusContainer.innerHTML = '<div class="status processing"><span class="loading"></span>⏳ 任务处理中...</div>';
+                    } else {
+                        statusContainer.innerHTML = '<div class="status pending">⏸️ 任务等待中...</div>';
+                    }
+
+                    // 显示任务详细信息
+                    let taskInfoHTML = `
+                        <div class="task-info">
+                            <p><strong>任务ID:</strong> ${taskId}</p>
+                            <p><strong>当前状态:</strong> ${status}</p>
+                            <p><strong>查询次数:</strong> 第 ${queryCount} 次</p>
+                    `;
+
+                    // 显示原始数据中的额外信息
+                    if (rawData.status) {
+                        taskInfoHTML += `<p><strong>API返回状态:</strong> ${rawData.status}</p>`;
+                    }
+                    if (rawData.task_status) {
+                        taskInfoHTML += `<p><strong>任务状态码:</strong> ${rawData.task_status}</p>`;
+                    }
+                    if (rawData.message) {
+                        taskInfoHTML += `<p><strong>消息:</strong> ${rawData.message}</p>`;
+                    }
+                    if (rawData.code) {
+                        taskInfoHTML += `<p><strong>响应码:</strong> ${rawData.code}</p>`;
+                    }
+
+                    taskInfoHTML += '</div>';
+                    taskInfoContainer.innerHTML = taskInfoHTML;
+
+                    // 如果已完成且有视频URL，显示视频
+                    if (status === 'done') {
+                        const videoUrl = result.data.video_url;
+                        if (videoUrl) {
+                            videoContainer.innerHTML = `
+                                <video controls autoplay loop>
+                                    <source src="${videoUrl}" type="video/mp4">
+                                    您的浏览器不支持视频播放
+                                </video>
+                                <div style="margin-top: 10px; text-align: center;">
+                                    <a href="${videoUrl}" download style="color: #667eea; text-decoration: none; font-weight: 600;">下载视频</a>
+                                </div>
+                            `;
+                        } else {
+                            videoContainer.innerHTML = '<div class="status pending">任务已完成，但未找到视频URL</div>';
+                        }
+                        
+                        // 任务完成，停止自动刷新
+                        if (autoRefreshInterval) {
+                            clearInterval(autoRefreshInterval);
+                            autoRefreshInterval = null;
+                            autoRefreshBtn.textContent = '自动刷新 (30s)';
+                            autoRefreshBtn.disabled = false;
+                        }
+                    } else if (status === 'failed') {
+                        videoContainer.innerHTML = '<div class="status error">任务执行失败</div>';
+                        
+                        // 任务失败，停止自动刷新
+                        if (autoRefreshInterval) {
+                            clearInterval(autoRefreshInterval);
+                            autoRefreshInterval = null;
+                            autoRefreshBtn.textContent = '自动刷新 (30s)';
+                            autoRefreshBtn.disabled = false;
+                        }
+                    } else {
+                        videoContainer.innerHTML = '';
+                    }
+
+                    // 启用按钮
+                    refreshBtn.disabled = false;
+                    autoRefreshBtn.disabled = false;
+                } else {
+                    throw new Error(result.error || '查询失败');
+                }
+            } catch (error) {
+                addApiLog(`查询任务错误 #${queryCount}`, { error: error.message }, 'error');
+                statusContainer.innerHTML = `<div class="status error">查询失败: ${error.message}</div>`;
+                taskInfoContainer.innerHTML = '';
+                videoContainer.innerHTML = '';
+            } finally {
+                if (!isAuto) {
+                    queryBtn.disabled = false;
+                    queryBtn.textContent = '查询任务状态';
+                }
+            }
+        }
+
+        // 表单提交
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const taskId = document.getElementById('taskId').value.trim();
+            if (!taskId) {
+                alert('请输入任务ID');
+                return;
+            }
+
+            currentTaskId = taskId;
+            queryCount = 0;
+            
+            // 清空之前的日志
+            apiLogsList.innerHTML = '';
+            
+            resultSection.classList.add('show');
+            
+            // 停止之前的自动刷新
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+            
+            await queryTask(taskId);
+        });
+
+        // 手动刷新按钮
+        refreshBtn.addEventListener('click', async () => {
+            if (currentTaskId) {
+                await queryTask(currentTaskId);
+            }
+        });
+
+        // 自动刷新按钮
+        autoRefreshBtn.addEventListener('click', () => {
+            if (!currentTaskId) return;
+            
+            if (autoRefreshInterval) {
+                // 停止自动刷新
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                autoRefreshBtn.textContent = '自动刷新 (30s)';
+                statusContainer.innerHTML += '<div style="margin-top: 5px; font-size: 12px;">已停止自动刷新</div>';
+            } else {
+                // 开始自动刷新
+                autoRefreshBtn.innerHTML = '<span class="loading"></span>停止刷新';
+                queryTask(currentTaskId, true); // 立即执行一次
+                
+                autoRefreshInterval = setInterval(() => {
+                    queryTask(currentTaskId, true);
+                }, 30000); // 每30秒刷新一次
+            }
+        });
+    </script>
+</body>
+</html>
